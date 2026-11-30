@@ -61,6 +61,12 @@ class Store:
             "overall_average": overall_average,
         }
 
+    def delete_grade(self, grade_id: int) -> bool:
+        for index, grade_item in enumerate(self.grades):
+            if grade_item["id"] == grade_id:
+                del self.grades[index]
+                return True
+        return False
 store = Store()
 
 
@@ -197,6 +203,12 @@ def get_student_grades(student_id: int):
 
     return jsonify({"grades": student_grades, "average": avg}), 200  # formatul cerut pentru notele studentului[cite: 15]
 
+@app.delete("/grades/<int:grade_id>")
+def delete_grade_route(grade_id: int):
+    deleted = store.delete_grade(grade_id)
+    if not deleted:
+        return error_response(404, "not_found", "grade not found")
+    return "", 204
 
 @app.get("/report")
 def subject_report():

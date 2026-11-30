@@ -192,4 +192,22 @@ def test_store_summary_stats(client):
         "grades_count": 2,
         "overall_average": 8.5,
     }
-    
+def test_delete_grade_success_and_not_found(client):
+    client.post("/reset")
+    st = client.post("/students", json={"name": "Elev Stergere", "group": "1.1"}).get_json()
+    created = client.post(
+        "/grades",
+        json={"student_id": st["id"], "subject": "MAP", "grade": 9},
+    )
+    assert created.status_code == 201
+    grade_id = created.get_json()["id"]
+
+    deleted = client.delete(f"/grades/{grade_id}")
+    assert deleted.status_code == 204
+
+    grades_after = client.get(f"/students/{st['id']}/grades").get_json()
+    assert grades_after == {"grades": [], "average": None}
+
+    missing = client.delete(f"/grades/{grade_id}")
+    assert missing.status_code == 404
+    assert missing.get_json()["error"] == "not_found"
