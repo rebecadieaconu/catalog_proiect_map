@@ -39,6 +39,7 @@ py -m pytest --cov=src
 ```
 
 ## Rutele implementate
+## Rutele implementate
 
 | Ruta | Metoda | Descriere |
 |---|---|---|
@@ -48,7 +49,9 @@ py -m pytest --cov=src
 | `/reset` | POST | Goleste datele din memorie |
 | `/students` | POST | Adauga un student (`name` si `group` obligatorii) |
 | `/students` | GET | Listeaza studentii sortati dupa nume, optional filtrati dupa `?group=` |
+| `/students/<student_id>` | GET | Returneaza datele studentului, lista notelor, media generala si mediile pe discipline |
 | `/grades` | POST | Adauga o nota (1..10, maxim 5 note per disciplina) |
+| `/grades/<grade_id>` | DELETE | Sterge o nota dupa ID |
 | `/students/<student_id>/grades` | GET | Returneaza notele unui student si media calculata |
 | `/report` | GET | Returneaza raportul statistic pe o disciplina (`?subject=...`) |
 
