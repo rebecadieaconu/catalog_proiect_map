@@ -52,6 +52,7 @@ def test_unknown_route_returns_not_found(client):
     assert response.status_code == 404
     assert response.get_json()["error"] == "not_found"
 
+
 def test_create_and_list_students_sorted(client):
     client.post("/reset")
     r1 = client.post("/students", json={"name": "Popescu Ana", "group": "1.1"})
@@ -163,6 +164,8 @@ def test_subject_report_empty_and_populated(client):
         "max": 9,
         "count": 2,
     }
+
+
 def test_list_students_filter_by_group(client):
     client.post("/reset")
     client.post("/students", json={"name": "Popescu Ana", "group": "1.1"})
@@ -192,6 +195,8 @@ def test_store_summary_stats(client):
         "grades_count": 2,
         "overall_average": 8.5,
     }
+
+
 def test_delete_grade_success_and_not_found(client):
     client.post("/reset")
     st = client.post("/students", json={"name": "Elev Stergere", "group": "1.1"}).get_json()
@@ -211,3 +216,23 @@ def test_delete_grade_success_and_not_found(client):
     missing = client.delete(f"/grades/{grade_id}")
     assert missing.status_code == 404
     assert missing.get_json()["error"] == "not_found"
+
+
+def test_get_student_details_and_not_found(client):
+    client.post("/reset")
+    missing = client.get("/students/999")
+    assert missing.status_code == 404
+    assert missing.get_json()["error"] == "not_found"
+
+    st = client.post("/students", json={"name": "Elev Detalii", "group": "1.1"}).get_json()
+    client.post("/grades", json={"student_id": st["id"], "subject": "MAP", "grade": 8})
+    client.post("/grades", json={"student_id": st["id"], "subject": "MAP", "grade": 10})
+    client.post("/grades", json={"student_id": st["id"], "subject": "POO", "grade": 7})
+
+    resp = client.get(f"/students/{st['id']}")
+    assert resp.status_code == 200
+    body = resp.get_json()
+    assert body["student"] == {"id": st["id"], "name": "Elev Detalii", "group": "1.1"}
+    assert len(body["grades"]) == 3
+    assert body["overall_average"] == 8.33
+    assert body["subject_averages"] == {"MAP": 9.0, "POO": 7.0}
