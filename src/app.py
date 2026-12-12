@@ -17,6 +17,13 @@ def round_half_up_2(value: float | int | Decimal) -> float:
     return float(d.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP))
 
 
+def average_of(values: list[int]) -> float | None:
+    """Returnează media rotunjită la 2 zecimale (half up) sau None dacă lista e goală."""
+    if not values:
+        return None
+    return round_half_up_2(Decimal(sum(values)) / Decimal(len(values)))
+
+
 def error_response(status_code: int, error_code: str, message: str):
     return jsonify({"error": error_code, "message": message}), status_code
 
@@ -49,17 +56,10 @@ class Store:
 
     def get_summary_stats(self) -> dict:
         """Returnează statistici generale despre catalog."""
-        total_students = len(self.students)
-        total_grades = len(self.grades)
-        if total_grades == 0:
-            overall_average = None
-        else:
-            total = sum(g["grade"] for g in self.grades)
-            overall_average = round_half_up_2(Decimal(total) / Decimal(total_grades))
         return {
-            "students_count": total_students,
-            "grades_count": total_grades,
-            "overall_average": overall_average,
+            "students_count": len(self.students),
+            "grades_count": len(self.grades),
+            "overall_average": average_of([g["grade"] for g in self.grades]),
         }
 
     def delete_grade(self, grade_id: int) -> bool:
@@ -199,11 +199,7 @@ def get_student_grades(student_id: int):
         return error_response(404, "not_found", "student not found")
 
     student_grades = [g for g in store.grades if g["student_id"] == student_id]
-    if not student_grades:
-        avg = None
-    else:
-        total = sum(g["grade"] for g in student_grades)
-        avg = round_half_up_2(Decimal(total) / Decimal(len(student_grades)))
+    avg = average_of([g["grade"] for g in student_grades])
 
     return jsonify({"grades": student_grades, "average": avg}), 200
 
@@ -215,20 +211,13 @@ def get_student_details(student_id: int):
         return error_response(404, "not_found", "student not found")
 
     student_grades = [g for g in store.grades if g["student_id"] == student_id]
-    if not student_grades:
-        overall_avg = None
-    else:
-        total = sum(g["grade"] for g in student_grades)
-        overall_avg = round_half_up_2(Decimal(total) / Decimal(len(student_grades)))
+    overall_avg = average_of([g["grade"] for g in student_grades])
 
     by_subject: dict[str, list[int]] = {}
     for g in student_grades:
         by_subject.setdefault(g["subject"], []).append(g["grade"])
 
-    subject_averages = {
-        subj: round_half_up_2(Decimal(sum(vals)) / Decimal(len(vals)))
-        for subj, vals in by_subject.items()
-    }
+    subject_averages = {subj: average_of(vals) for subj, vals in by_subject.items()}
 
     return jsonify({
         "student": student,
@@ -262,11 +251,9 @@ def subject_report():
             "count": 0,
         }), 200
 
-    total = sum(values)
-    avg = round_half_up_2(Decimal(total) / Decimal(len(values)))
     return jsonify({
         "subject": subject,
-        "average": avg,
+        "average": average_of(values),
         "min": min(values),
         "max": max(values),
         "count": len(values),
