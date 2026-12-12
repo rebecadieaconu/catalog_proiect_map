@@ -236,3 +236,39 @@ def test_get_student_details_and_not_found(client):
     assert len(body["grades"]) == 3
     assert body["overall_average"] == 8.33
     assert body["subject_averages"] == {"MAP": 9.0, "POO": 7.0}
+
+
+    
+
+def test_summary_endpoint(client):
+    client.post("/reset")
+    assert client.get("/summary").get_json() == {
+        "students_count": 0,
+        "grades_count": 0,
+        "overall_average": None,
+    }
+
+    st = client.post("/students", json={"name": "Elev Sumar", "group": "1.1"}).get_json()
+    client.post("/grades", json={"student_id": st["id"], "subject": "MAP", "grade": 9})
+
+    resp = client.get("/summary")
+    assert resp.status_code == 200
+    assert resp.get_json() == {
+        "students_count": 1,
+        "grades_count": 1,
+        "overall_average": 9.0,
+    }
+
+
+def test_student_grades_not_found(client):
+    client.post("/reset")
+    resp = client.get("/students/999/grades")
+    assert resp.status_code == 404
+    assert resp.get_json()["error"] == "not_found"
+
+
+def test_add_grade_invalid_student_id_type(client):
+    client.post("/reset")
+    resp = client.post("/grades", json={"student_id": "1", "subject": "MAP", "grade": 8})
+    assert resp.status_code == 400
+    assert resp.get_json()["error"] == "validation"
