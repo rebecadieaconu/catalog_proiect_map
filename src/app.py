@@ -235,6 +235,11 @@ def delete_grade_route(grade_id: int):
     return "", 204
 
 
+@app.get("/summary")
+def summary():
+    return jsonify(store.get_summary_stats()), 200
+
+
 @app.get("/report")
 def subject_report():
     subject = request.args.get("subject", "").strip()
