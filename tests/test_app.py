@@ -272,3 +272,14 @@ def test_add_grade_invalid_student_id_type(client):
     resp = client.post("/grades", json={"student_id": "1", "subject": "MAP", "grade": 8})
     assert resp.status_code == 400
     assert resp.get_json()["error"] == "validation"
+
+
+
+
+def test_create_student_rejects_non_string_fields(client):
+    client.post("/reset")
+    resp_null = client.post("/students", json={"name": None, "group": "1.1"})
+    resp_number = client.post("/students", json={"name": "Ana", "group": 11})
+
+    assert resp_null.status_code == 400
+    assert resp_number.status_code == 400

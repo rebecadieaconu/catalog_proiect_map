@@ -131,11 +131,14 @@ def reset_data():
 @app.post("/students")
 def create_student():
     data = request.get_json(silent=True) or {}
-    name = str(data.get("name", "")).strip()
-    group = str(data.get("group", "")).strip()
+    name = data.get("name")
+    group = data.get("group")
 
-    if not name or not group:
+    if not isinstance(name, str) or not isinstance(group, str) or not name.strip() or not group.strip():
         return error_response(400, "validation", "name and group are required")
+
+    name = name.strip()
+    group = group.strip()
 
     student = {
         "id": store.next_student_id,
