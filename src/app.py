@@ -160,7 +160,7 @@ def get_students():
 def add_grade():
     data = request.get_json(silent=True) or {}
     student_id = data.get("student_id")
-    subject = str(data.get("subject", "")).strip()
+    subject = data.get("subject")
     grade = data.get("grade")
 
     if not isinstance(student_id, int) or isinstance(student_id, bool):
@@ -169,6 +169,11 @@ def add_grade():
     student = store.get_student(student_id)
     if student is None:
         return error_response(404, "not_found", "student not found")
+
+    if not isinstance(subject, str):
+        return error_response(400, "validation", "subject must be a string")
+
+    subject = subject.strip()
 
     if not subject or len(subject) > 100:
         return error_response(400, "validation", "subject must be between 1 and 100 characters")

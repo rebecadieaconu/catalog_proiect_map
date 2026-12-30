@@ -283,3 +283,14 @@ def test_create_student_rejects_non_string_fields(client):
 
     assert resp_null.status_code == 400
     assert resp_number.status_code == 400
+
+
+def test_add_grade_rejects_non_string_subject(client):
+    client.post("/reset")
+    st = client.post("/students", json={"name": "Elev Materie", "group": "1.1"}).get_json()
+
+    resp_null = client.post("/grades", json={"student_id": st["id"], "subject": None, "grade": 8})
+    resp_number = client.post("/grades", json={"student_id": st["id"], "subject": 5, "grade": 8})
+
+    assert resp_null.status_code == 400
+    assert resp_number.status_code == 400
